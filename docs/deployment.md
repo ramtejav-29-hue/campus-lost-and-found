@@ -2,6 +2,16 @@
 
 This repository is prepared for a container or Node.js deployment, but it has not been published or deployed.
 
+## Selected host: Render
+
+The repository includes a Render Blueprint at `render.yaml`. Render was selected because its native Node runtime supports this Express app, it can read the service port from the environment, configure an HTTP health check and secret environment variables, and attach a durable disk for uploaded images. The Blueprint targets Singapore as a deployment region for proximity to the university; confirm the actual Atlas cluster region before creating the service and choose the closer supported region if needed.
+
+The Blueprint uses the existing MongoDB Atlas database as the persistent database. It does not create a replacement or temporary database. It prompts for `MONGODB_URI`, generates separate JWT and CSRF secrets, derives the allowed same-origin browser origin from Render's assigned service URL, and mounts a 1 GB persistent disk for `/uploads`. Database credentials must be entered through Render's secret prompt, never committed. Before the service can connect, add only the deployed service's outbound IP ranges (visible in its Render Connect → Outbound panel) to Atlas Network Access. Never allowlist `0.0.0.0/0`.
+
+The configured paid Render plan is 0.5 CPU / 512 MB, currently listed at USD $7/month; the 1 GB disk is currently listed at USD $0.25/GB/month. Fees, taxes, and bandwidth can vary. Applying the Blueprint may incur charges. No Render account was authenticated in the project environment, so the Blueprint has not been applied and no service URL or production test is claimed.
+
+The local project environment has no `gh`, Render CLI, Railway CLI, Docker CLI, provider auth token, or Git remote. GitHub publication and provider provisioning therefore require account authorization. See `docs/submission-checklist.md` for remaining tasks and university-provided information.
+
 ## Required deployment settings
 
 Configure these through the hosting platform's secret/configuration store:

@@ -34,6 +34,8 @@ The development-only in-memory MongoDB mode started successfully; GET /api/v1/he
 
 The Postman collection contains 20 requests and parses as valid JSON. Its non-admin authorization case was corrected to expect HTTP 403 after logging in as a student. A Postman/Newman CLI was not available, so the collection itself was not executed by a Postman runner; API behaviors are covered by the automated integration suite. Docker configuration was reviewed, but a container build could not be run because Docker is not installed in this environment.
 
+Deployment preparation selected Render as the Node.js host and added a Blueprint using the existing persistent MongoDB Atlas database, generated production JWT/CSRF secrets, health checks, same-origin configuration, and a persistent upload disk. The Blueprint was not provisioned because no provider authentication was available. Its current paid configuration is USD $7/month for the small web instance plus USD $0.25/month for a 1 GB disk, before taxes or bandwidth. Atlas access from a hosted service still requires adding that service's outbound ranges to the Atlas allowlist. GitHub CLI authentication, provider credentials, and a Git remote were not available, so no publication or deployment occurred.
+
 ## Limitations and work requiring university input
 
 - The official Sai University campus-building directory has not been supplied. The application therefore uses only the `OTHER` option and allows the configured directory to be added later; no official building names were invented.
