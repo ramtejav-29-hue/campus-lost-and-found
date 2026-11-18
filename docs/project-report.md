@@ -28,9 +28,11 @@ Passwords are stored as bcrypt hashes. JWT access cookies are HttpOnly, short-li
 
 ## Verification
 
-The automated suite uses `mongodb-memory-server` and does not depend on Atlas. At the time of this draft, coverage includes authentication, listing search and ownership, file signature validation, claim privacy and state rules, concurrent approval, dashboards/statistics, admin authorization, and seed idempotency. Record the final test command, date, count, and results after the final project review.
+Final local verification was performed on 2026-11-18. npm test passed all 14 automated tests (0 failures). The suite exercises authentication, role and ownership checks, listing search and lifecycle, image signature validation, claim privacy and workflow transitions, concurrent claim approval, dashboards, and seed idempotency.
 
-Atlas SRV records were resolvable during project diagnostics, but outbound TCP connections to the three resolved hosts on port 27017 failed in the execution environment; outbound HTTPS checks also failed. Therefore a live Atlas connection has not been verified from this environment. A local in-memory database was used to verify backend startup and a healthy HTTP response. This is not evidence of production Atlas connectivity.
+The development-only in-memory MongoDB mode started successfully; GET /api/v1/health returned HTTP 200 with database: connected, and public listing retrieval returned sample records. This database is temporary and is not presented as production persistence. A separate npm.cmd start attempt loaded the project .env but failed to connect to Atlas. Atlas SRV DNS returned three hosts; outbound TCP to port 27017 failed for all three. The backend emitted only a sanitized failure. Therefore live Atlas persistence remains unverified from this network.
+
+The Postman collection contains 20 requests and parses as valid JSON. Its non-admin authorization case was corrected to expect HTTP 403 after logging in as a student. A Postman/Newman CLI was not available, so the collection itself was not executed by a Postman runner; API behaviors are covered by the automated integration suite. Docker configuration was reviewed, but a container build could not be run because Docker is not installed in this environment.
 
 ## Limitations and work requiring university input
 

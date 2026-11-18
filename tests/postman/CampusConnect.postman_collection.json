@@ -116,9 +116,9 @@
       "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Owner can approve a pending claim', () => pm.response.to.have.status(200));"] } }]
     },
     {
-      "name": "Reject unauthenticated admin access",
+      "name": "Reject non-admin access to admin data",
       "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/statistics" },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin data requires authentication', () => pm.response.to.have.status(401));"] } }]
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin data requires an administrator role', () => pm.response.to.have.status(403));"] } }]
     }
   ]
 }
