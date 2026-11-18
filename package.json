@@ -1,0 +1,33 @@
+{
+  "name": "campus-lost-and-found-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A full-stack campus lost and found portal for Sai University.",
+  "main": "server/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "dev:memory": "node server/scripts/devWithMemoryDatabase.js",
+    "seed": "node server/seed/seedListings.js",
+    "admin:promote": "node server/scripts/promoteAdmin.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.4",
+    "express-validator": "^7.3.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.12.1",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.3.0"
+  }
+}

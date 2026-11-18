@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data and generated output
+uploads/
+logs/
+coverage/
+*.log
+tests/.mongodb-binaries/
+tests/.uploads/
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

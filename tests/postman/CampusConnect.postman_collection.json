@@ -1,0 +1,124 @@
+{
+  "info": {
+    "_postman_id": "4f12895c-c335-4e83-a05b-df87982a4ef0",
+    "name": "CampusConnect API",
+    "description": "Local API verification. Define studentEmail, studentPassword, claimantEmail, and claimantPassword in a private Postman environment. Use two distinct registered accounts. Requests run in order; cookies are managed by Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000" },
+    { "key": "studentEmail", "value": "" },
+    { "key": "studentPassword", "value": "" },
+    { "key": "claimantEmail", "value": "" },
+    { "key": "claimantPassword", "value": "" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "listingId", "value": "" },
+    { "key": "claimId", "value": "" },
+    { "key": "occurredAt", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('API and database are healthy', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().database).to.eql('connected'); });"] } }]
+    },
+    {
+      "name": "Browse public listings",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/listings?limit=20" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns paginated listings', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.have.property('pagination'); });"] } }]
+    },
+    {
+      "name": "Reject invalid pagination",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/listings?page=0" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Rejects invalid page', () => pm.response.to.have.status(422));"] } }]
+    },
+    {
+      "name": "Register owner account",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Sample Owner\",\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/auth/register" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Creates a student account', () => { pm.response.to.have.status(201); pm.expect(pm.response.json().user.role).to.eql('student'); });"] } }]
+    },
+    {
+      "name": "Reject public admin assignment",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Invalid Role\",\n  \"email\": \"role-test@example.invalid\",\n  \"password\": \"{{studentPassword}}\",\n  \"role\": \"admin\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/auth/register" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Public role assignment is rejected', () => pm.response.to.have.status(422));"] } }]
+    },
+    {
+      "name": "Login owner",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/auth/login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login succeeds', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Get owner CSRF token",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSRF token is issued', () => { pm.response.to.have.status(200); pm.environment.set('csrfToken', pm.response.json().csrfToken); });"] } }]
+    },
+    {
+      "name": "Get current profile",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/me" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns safe profile', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().user).not.to.have.property('passwordHash'); });"] } }]
+    },
+    {
+      "name": "Reject invalid listing input",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"x\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/listings" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid listing is rejected', () => pm.response.to.have.status(422));"] } }]
+    },
+    {
+      "name": "Create found listing",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Blue notebook\",\n  \"description\": \"Blue cloth notebook with a small leaf pattern on its cover.\",\n  \"type\": \"found\",\n  \"category\": \"books_stationery\",\n  \"locationDescription\": \"Quiet shared study area\",\n  \"campusBuilding\": \"OTHER\",\n  \"campusBuildingOther\": \"Unspecified building\",\n  \"occurredAt\": \"{{occurredAt}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/listings" },
+      "event": [
+        { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('occurredAt', new Date().toISOString());"] } },
+        { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Listing is created', () => { pm.response.to.have.status(201); pm.environment.set('listingId', pm.response.json().listing.id); });"] } }
+      ]
+    },
+    {
+      "name": "Retrieve created listing",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/listings/{{listingId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Listing can be retrieved', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Update listing",
+      "request": { "method": "PATCH", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Blue notebook updated\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/listings/{{listingId}}" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Owner can update listing', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Register claimant account",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Sample Claimant\",\n  \"email\": \"{{claimantEmail}}\",\n  \"password\": \"{{claimantPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/auth/register" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Creates claimant account', () => pm.response.to.have.status(201));"] } }]
+    },
+    {
+      "name": "Login claimant",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{claimantEmail}}\",\n  \"password\": \"{{claimantPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/auth/login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Claimant login succeeds', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Get claimant CSRF token",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSRF token is issued', () => { pm.response.to.have.status(200); pm.environment.set('csrfToken', pm.response.json().csrfToken); });"] } }]
+    },
+    {
+      "name": "Submit claim",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"message\": \"I can identify a handwritten mark inside the front cover.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/listings/{{listingId}}/claims" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Claim is submitted', () => { pm.response.to.have.status(201); pm.environment.set('claimId', pm.response.json().claim.id); });"] } }]
+    },
+    {
+      "name": "Login owner for claim review",
+      "request": { "method": "POST", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/auth/login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Owner login succeeds', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Get owner review CSRF token",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Owner CSRF token is issued', () => { pm.response.to.have.status(200); pm.environment.set('csrfToken', pm.response.json().csrfToken); });"] } }]
+    },
+    {
+      "name": "Approve claim",
+      "request": { "method": "PATCH", "header": [{ "key": "Origin", "value": "http://127.0.0.1:5500" }, { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"approved\",\n  \"reviewNote\": \"The claimant identified a private distinguishing mark.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/v1/claims/{{claimId}}/review" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Owner can approve a pending claim', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Reject unauthenticated admin access",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/admin/statistics" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin data requires authentication', () => pm.response.to.have.status(401));"] } }]
+    }
+  ]
+}

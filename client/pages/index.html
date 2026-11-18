@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16374a">
+  <meta name="description" content="A thoughtful way for the Sai University community to report, find and return lost belongings.">
+  <title>CampusConnect | Sai University Lost &amp; Found</title>
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/styles.css">
+  <script defer src="../js/utils.js"></script><script defer src="../js/api.js"></script><script defer src="../js/listings.js"></script>
+</head>
+<body data-active-page="home">
+  <div data-site-header></div>
+  <main id="main-content">
+    <section class="hero"><div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="hero-kicker">A community that looks out for one another</span>
+          <h1>Lost something?<br><em>Let’s bring it home.</em></h1>
+          <p>A simple, thoughtful way for Sai University students to report lost belongings, share found items and reconnect the things that matter with their owners.</p>
+          <div class="hero-actions"><a class="button button-primary" href="report-item.html">Report an item <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="button button-secondary" href="search-results.html">Browse recent items</a></div>
+          <div class="hero-assurance"><div class="avatar-stack" aria-hidden="true"><span>S</span><span>U</span><span>+</span></div><span>Made for a more connected campus community</span></div>
+          <form class="hero-search" data-home-search role="search">
+            <div class="hero-search-head"><strong>Find what you’re looking for</strong><span>Search reports from your campus community</span></div>
+            <div class="search-fields">
+              <div class="form-field"><label for="home-keyword">Keyword</label><div class="input-wrap"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input class="form-control" id="home-keyword" name="keyword" type="search" placeholder="Try “notebook”"></div></div>
+              <div class="form-field"><label for="home-type">Listing type</label><select class="form-control" id="home-type" name="type"><option value="">Lost or found</option><option value="lost">Lost</option><option value="found">Found</option></select></div>
+              <div class="form-field"><label for="home-building">Campus building</label><select class="form-control" id="home-building" name="campusBuilding" data-campus-building><option value="">Building list pending confirmation</option></select></div>
+              <button class="button button-primary" type="submit">Search <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg></button>
+            </div>
+          </form>
+        </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-halo"></div><span class="hero-chip chip-location">Campus-wide</span><span class="hero-chip chip-match">Community-powered</span>
+        <article class="hero-card"><div class="hero-card-visual"><div class="hero-book"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5Z"></path><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"></path></svg></div></div><div class="hero-card-copy"><div class="card-meta"><strong>Found item</strong><span>Campus community</span></div><h2>A little something, found.</h2><p>Small acts make a big difference.</p></div></article>
+      </div>
+    </div>
+    </section>
+
+    <section class="section recent-section"><div class="container">
+      <div class="preview-strip"><div class="section-heading" style="margin:0"><div><span class="eyebrow">Recently reported</span><h2>A few things looking for home</h2><p>Browse the latest items shared by the community.</p></div></div><a class="text-link" href="search-results.html">Explore all items <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      <div class="preview-note" data-home-preview-note><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Live reports from the campus community. Sai University's official building directory is pending confirmation.</span></div>
+      <div class="item-grid" data-recent-items style="margin-top:18px"></div>
+    </div></section>
+
+    <section class="process-section"><div class="container"><div class="section-heading"><div><span class="eyebrow">A little goes a long way</span><h2>Three steps to a happy reunion</h2><p>Simple steps, considerate details, and a community ready to help.</p></div></div>
+      <div class="steps-grid"><article class="step-card"><span class="step-number">01</span><h3>Share what happened</h3><p>Post a clear description with where and when the item was lost or found.</p></article><article class="step-card"><span class="step-number">02</span><h3>Find a possible match</h3><p>Search reports by keyword, item type, category, location or campus building.</p></article><article class="step-card"><span class="step-number">03</span><h3>Help it find its way</h3><p>Use a private claim to verify ownership and coordinate a safe return.</p></article></div>
+    </div></section>
+    <section class="community-banner"><div class="container community-inner"><div><h2>Found something that belongs to someone?</h2><p>A quick report could make someone’s day.</p></div><a class="button" href="report-item.html?type=found">Share a found item <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></section>
+  </main>
+  <footer data-site-footer></footer>
+</body>
+</html>
+

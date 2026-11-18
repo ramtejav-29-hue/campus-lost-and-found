@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16374a">
+  <title>Create an account | CampusConnect</title>
+  <link rel="stylesheet" href="../css/components.css"><link rel="stylesheet" href="../css/styles.css">
+  <script defer src="../js/utils.js"></script><script defer src="../js/api.js"></script><script defer src="../js/auth.js"></script>
+</head><body><div data-site-header></div><main id="main-content" class="auth-shell">
+  <aside class="auth-aside"><div class="auth-aside-content"><span class="eyebrow">Join the community</span><h1>A little help can mean a lot.</h1><p>Create an account to report items, manage your posts and privately follow up on possible matches.</p><div class="auth-benefits"><div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Made for the Sai University community</div><div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5Z"/></svg>One place for your listings and claims</div><div><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Simple updates as things progress</div></div></div><div class="auth-aside-bottom">Thoughtful sharing helps belongings find their way home.</div></aside>
+  <section class="auth-main"><div class="auth-card"><span class="eyebrow">Get started</span><h2>Create your account</h2><p>Use an email address you can access for account updates.</p>
+    <form class="auth-form" data-register-form novalidate>
+      <div class="form-field"><label for="register-name">Full name</label><input class="form-control" id="register-name" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Your name" required></div>
+      <div class="form-field"><label for="register-email">Email address</label><input class="form-control" id="register-email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@university.edu" required></div>
+      <div class="form-field"><label for="register-password">Password</label><div class="password-wrap"><input class="form-control" id="register-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="password-help" required><button class="password-toggle" type="button" data-password-toggle="register-password" aria-label="Show password">Show</button></div><small id="password-help" class="field-help">Use at least 12 characters.</small></div>
+      <div class="form-field"><label for="register-confirm">Confirm password</label><div class="password-wrap"><input class="form-control" id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button class="password-toggle" type="button" data-password-toggle="register-confirm" aria-label="Show password">Show</button></div></div>
+      <label class="check-row"><input type="checkbox" name="terms" required><span>I’ll use the portal respectfully and share only information needed to identify an item.</span></label>
+      <p class="form-status" data-form-status role="status" aria-live="polite"></p><button class="button button-primary" type="submit">Create account <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <p class="auth-switch">Already registered? <a href="login.html">Sign in</a></p><p class="auth-legal">The account role is assigned by the portal and cannot be selected during registration.</p>
+  </div></section>
+</main><footer data-site-footer></footer></body></html>

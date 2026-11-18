@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#16374a">
+  <title>Browse items | CampusConnect</title>
+  <link rel="stylesheet" href="../css/components.css"><link rel="stylesheet" href="../css/styles.css">
+  <script defer src="../js/utils.js"></script><script defer src="../js/api.js"></script><script defer src="../js/listings.js"></script>
+</head><body data-active-page="search"><div data-site-header></div><main id="main-content">
+  <header class="page-heading"><div class="container"><span class="eyebrow">Find a possible match</span><h1>Browse campus reports</h1><p>Search by what you remember. Filters can be combined to narrow the list.</p></div></header>
+  <section class="page-body"><div class="container search-layout">
+    <aside class="filter-panel"><h2>Refine your search</h2><form class="filter-form" data-search-filters>
+      <div class="form-field"><label for="filter-keyword">Keyword</label><input class="form-control" id="filter-keyword" type="search" name="keyword" placeholder="Item name or detail"></div>
+      <div class="filter-divider"></div>
+      <div class="form-field"><label for="filter-type">Listing type</label><select class="form-control" id="filter-type" name="type"><option value="">Lost and found</option><option value="lost">Lost</option><option value="found">Found</option></select></div>
+      <div class="form-field"><label for="filter-category">Category</label><select class="form-control" id="filter-category" name="category"><option value="">All categories</option><option value="electronics">Electronics</option><option value="id_cards">ID cards</option><option value="books_stationery">Books &amp; stationery</option><option value="bags">Bags</option><option value="clothing_accessories">Clothing &amp; accessories</option><option value="keys">Keys</option><option value="water_bottles">Water bottles</option><option value="sports">Sports items</option><option value="other">Other</option></select></div>
+      <div class="form-field"><label for="filter-location">Location</label><input class="form-control" id="filter-location" type="search" name="location" maxlength="100" placeholder="A nearby landmark"></div>
+      <div class="form-field"><label for="filter-building">Campus building</label><select class="form-control" id="filter-building" name="campusBuilding" data-campus-building><option value="">Building list pending confirmation</option></select><small class="field-help">Official directory pending confirmation.</small></div>
+      <button class="button button-primary" type="submit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>Apply filters</button>
+    </form></aside>
+    <div class="results-main"><div class="preview-note" data-search-preview-note><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Open reports from the portal. The official campus building directory is pending confirmation.</span></div>
+      <div class="results-toolbar"><strong data-result-count>Sample items</strong><span>Newest reports first</span></div><div class="item-grid" data-search-results></div>
+    </div>
+  </div></section>
+</main><footer data-site-footer></footer></body></html>
+
