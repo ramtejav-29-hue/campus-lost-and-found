@@ -12,12 +12,16 @@ Status checked 2026-11-18 against the requirements recorded in `docs/requirement
 - [x] Dockerfile and ignore configuration are present and reviewed. A Docker build was not run because Docker is unavailable in the verification environment.
 - [x] Render deployment Blueprint prepared at the repository root. It uses MongoDB Atlas, generated separate JWT/CSRF secrets, an HTTP health check, and a persistent upload disk. The Blueprint has not been applied.
 - [x] Project report draft includes implementation, security, test outcomes, limitations, and AI-use disclosure.
-- [x] Local commits are present through `f6788d8` before this deployment-preparation update.
+- [x] Existing project and deployment-preparation commits are retained in the local repository.
+- [x] Compared current free and paid hosting choices in `docs/free-hosting-comparison.md`; no cloud account or resource has been created.
+- [x] Confirmed GitHub and Render account integrations are not connected, and the GitHub/Render CLIs and auth tokens are unavailable in this environment.
 
 ## External verification still pending
 
 - [ ] Publish the repository to GitHub. No GitHub CLI, authenticated GitHub token, or Git remote is available in this environment.
-- [ ] Create the Render service from `render.yaml`; Render account authentication is unavailable here.
+- [ ] Choose and authorize a hosting account. The no-subscription candidate is OCI Always Free; it requires card-based identity verification and self-managed VM operations. The paid Render alternative requires explicit payment approval before applying `render.yaml`.
+- [ ] For OCI, confirm home-region capacity, provision only Always Free resources, configure a trusted HTTPS hostname, open only required inbound ports, and set Atlas allowlist to the VM's actual egress IP.
+- [ ] For Render, create the service from `render.yaml` only after explicit payment approval; then add its outbound IP ranges to Atlas.
 - [ ] Supply `MONGODB_URI` in Render's secret prompt. Never commit or paste it into source files.
 - [ ] Add the Render service's outbound IP ranges to MongoDB Atlas Network Access. Obtain them from the deployed Render service's Connect → Outbound panel and allowlist only those ranges. Do not use `0.0.0.0/0`.
 - [ ] Verify production health and MongoDB connection after deployment, then test registration, login, listing creation/search, and claims against the hosted service.

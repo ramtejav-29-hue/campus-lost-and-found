@@ -2,9 +2,11 @@
 
 This repository is prepared for a container or Node.js deployment, but it has not been published or deployed.
 
-## Selected host: Render
+## Hosting choice and cost boundary
 
-The repository includes a Render Blueprint at `render.yaml`. Render was selected because its native Node runtime supports this Express app, it can read the service port from the environment, configure an HTTP health check and secret environment variables, and attach a durable disk for uploaded images. The Blueprint targets Singapore as a deployment region for proximity to the university; confirm the actual Atlas cluster region before creating the service and choose the closer supported region if needed.
+The free-hosting comparison in `docs/free-hosting-comparison.md` recommends OCI Always Free for a no-subscription demonstration because its VM can run this app against Atlas and preserve the current local image uploads on its persistent boot/block volume. This option requires account verification, Linux administration, a trusted HTTPS hostname, and has no availability guarantee; idle instances may be reclaimed. No OCI account or resource has been created.
+
+The repository also includes `render.yaml` as an optional paid Render configuration. **Do not apply it without explicit payment approval.** Render was selected as the managed paid alternative because its native Node runtime supports this Express app, health checks, secret environment variables, and a durable disk for uploaded images. The Blueprint currently targets Singapore; confirm the Atlas cluster region before applying it.
 
 The Blueprint uses the existing MongoDB Atlas database as the persistent database. It does not create a replacement or temporary database. It prompts for `MONGODB_URI`, generates separate JWT and CSRF secrets, derives the allowed same-origin browser origin from Render's assigned service URL, and mounts a 1 GB persistent disk for `/uploads`. Database credentials must be entered through Render's secret prompt, never committed. Before the service can connect, add only the deployed service's outbound IP ranges (visible in its Render Connect → Outbound panel) to Atlas Network Access. Never allowlist `0.0.0.0/0`.
 
