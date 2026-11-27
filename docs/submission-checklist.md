@@ -14,7 +14,7 @@ Status checked 2026-11-27 against the requirements recorded in `docs/requirement
 - [x] Project report draft includes implementation, security, test outcomes, limitations, and AI-use disclosure.
 - [x] Existing project and deployment-preparation commits are retained in the local repository.
 - [x] Compared current free and paid hosting choices in `docs/free-hosting-comparison.md`; no cloud account or resource has been created.
-- [x] Publishing audit (2026-11-27): four local commits retained; no remote; no `.env`, private uploads, credential-bearing MongoDB URI, or private-key block in the published commit history. `.env.example` contains placeholders for secrets.
+- [x] Publishing audit (2026-11-27): prior project commits are retained; no remote; no `.env`, private uploads, credential-bearing MongoDB URI, or private-key block in the commit history. `.env.example` contains placeholders for secrets.
 - [x] Confirmed GitHub and Render account integrations are not connected, and the GitHub/Render CLIs and auth tokens are unavailable in this environment.
 
 ## External verification still pending
