@@ -19,10 +19,30 @@ function durationToMilliseconds(value) {
 }
 
 function getConfig() {
+  const nodeEnv = process.env.NODE_ENV || 'development';
   const jwtExpiresIn = process.env.JWT_EXPIRES_IN || '15m';
   const jwtSecret = requiredSecret('JWT_SECRET');
   const csrfSecret = requiredSecret('CSRF_SECRET');
   if (jwtSecret === csrfSecret) throw new Error('JWT_SECRET and CSRF_SECRET must be different values.');
+  const configuredOrigins = (process.env.CLIENT_ORIGINS || '')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+  const developmentOrigins = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost:5500',
+    'http://127.0.0.1:5500'
+  ];
+  const isLocalEnvironment = nodeEnv === 'development' || nodeEnv === 'test';
+  const clientOrigins = isLocalEnvironment
+    ? [...new Set([...configuredOrigins, ...developmentOrigins])]
+    : configuredOrigins.filter((origin) => {
+      try {
+        const parsed = new URL(origin);
+        return parsed.protocol === 'https:' && parsed.origin === origin;
+      } catch {
+        return false;
+      }
+    });
   return {
     port: Number(process.env.PORT || 3000),
     mongoUri: process.env.MONGODB_URI,
@@ -30,11 +50,10 @@ function getConfig() {
     csrfSecret,
     jwtExpiresIn,
     jwtMaxAge: durationToMilliseconds(jwtExpiresIn),
-    nodeEnv: process.env.NODE_ENV || 'development',
+    nodeEnv,
     uploadDir: path.resolve(__dirname, '..', '..', process.env.UPLOAD_DIR || 'uploads'),
     maxUploadSizeBytes: Math.min(5, Math.max(1, Number(process.env.MAX_UPLOAD_SIZE_MB) || 5)) * 1024 * 1024,
-    clientOrigins: (process.env.CLIENT_ORIGINS || '')
-      .split(',').map((origin) => origin.trim()).filter(Boolean)
+    clientOrigins
   };
 }
 

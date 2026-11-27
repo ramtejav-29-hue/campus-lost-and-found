@@ -21,6 +21,7 @@ const { connectDatabase, disconnectDatabase } = require('../server/config/databa
 const { authenticate } = require('../server/middleware/authenticate');
 const { authorize } = require('../server/middleware/authorize');
 const { requestContext } = require('../server/middleware/requestContext');
+const { getConfig } = require('../server/config/env');
 
 const browserOrigin = 'http://127.0.0.1:5500';
 const testPassword = 'PhaseFour-Test-Password-42';
@@ -83,10 +84,10 @@ test('registration, password storage, login, protected profile, role checks and 
   assert.equal(attemptedAdmin.status, 422, 'public registration must reject a role field');
 
   const registration = await send(apiBase, '/api/v1/auth/register', {
-    method: 'POST', body: { fullName: 'Sample Student', email: ' Sample.Student@example.edu ', password: testPassword }
+    method: 'POST', origin: 'http://127.0.0.1:3000', body: { fullName: 'Sample Student', email: ' Sample.Student@example.edu ', password: testPassword }
   });
   assert.equal(registration.status, 201);
-  assert.equal(registration.headers.get('access-control-allow-origin'), browserOrigin);
+  assert.equal(registration.headers.get('access-control-allow-origin'), 'http://127.0.0.1:3000');
   assert.equal(registration.headers.get('access-control-allow-credentials'), 'true');
   const registered = await registration.json();
   assert.equal(registered.user.role, 'student');
@@ -120,9 +121,10 @@ test('registration, password storage, login, protected profile, role checks and 
   assert.equal(badLoginBody.error.code, 'INVALID_CREDENTIALS');
 
   const login = await send(apiBase, '/api/v1/auth/login', {
-    method: 'POST', body: { email: 'sample.student@example.edu', password: testPassword }
+    method: 'POST', origin: 'http://localhost:3000', body: { email: 'sample.student@example.edu', password: testPassword }
   });
   assert.equal(login.status, 200);
+  assert.equal(login.headers.get('access-control-allow-origin'), 'http://localhost:3000');
   assert.equal((await login.json()).user.role, 'student');
   studentCookie = cookiePair(login.headers.get('set-cookie'), 'campus_access');
   assert.ok(studentCookie);
@@ -136,7 +138,7 @@ test('registration, password storage, login, protected profile, role checks and 
   assert.ok(csrfToken);
   assert.ok(csrfCookie);
 
-  const profile = await send(apiBase, '/api/v1/auth/me', { cookie: studentCookie });
+  const profile = await send(apiBase, '/api/v1/auth/me', { cookie: studentCookie, origin: 'http://127.0.0.1:3000' });
   assert.equal(profile.status, 200);
   assert.deepEqual(await profile.json(), { user: { id: studentId, fullName: 'Sample Student', email: 'sample.student@example.edu', role: 'student' } });
   const compatibilityProfile = await send(apiBase, '/api/v1/users/me', { cookie: studentCookie });
@@ -168,4 +170,31 @@ test('registration, password storage, login, protected profile, role checks and 
   assert.equal(logout.status, 204);
   const revoked = await send(apiBase, '/api/v1/auth/me', { cookie: studentCookie });
   assert.equal(revoked.status, 401, 'logout must revoke the old access token');
+});
+
+test('development CORS includes exact local app origins while production requires explicit HTTPS origins', () => {
+  const previous = {
+    nodeEnv: process.env.NODE_ENV,
+    clientOrigins: process.env.CLIENT_ORIGINS
+  };
+  try {
+    process.env.NODE_ENV = 'development';
+    process.env.CLIENT_ORIGINS = 'http://127.0.0.1:5500,http://localhost:5500';
+    const developmentOrigins = getConfig().clientOrigins;
+    for (const origin of [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:5500',
+      'http://127.0.0.1:5500'
+    ]) assert.ok(developmentOrigins.includes(origin), `development should allow ${origin}`);
+
+    process.env.NODE_ENV = 'production';
+    process.env.CLIENT_ORIGINS = 'https://campusconnect.example,http://localhost:3000,http://127.0.0.1:5500,*';
+    assert.deepEqual(getConfig().clientOrigins, ['https://campusconnect.example']);
+  } finally {
+    if (previous.nodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous.nodeEnv;
+    if (previous.clientOrigins === undefined) delete process.env.CLIENT_ORIGINS;
+    else process.env.CLIENT_ORIGINS = previous.clientOrigins;
+  }
 });
