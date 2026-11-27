@@ -15,7 +15,7 @@ Status checked 2026-11-27 against the requirements recorded in `docs/requirement
 - [x] Existing project and deployment-preparation commits are retained in the local repository.
 - [x] Compared current free and paid hosting choices in `docs/free-hosting-comparison.md`; no cloud account or resource has been created.
 - [x] Publishing audit (2026-11-27): prior project commits are retained; no remote; no `.env`, private uploads, credential-bearing MongoDB URI, or private-key block in the commit history. `.env.example` contains placeholders for secrets.
-- [x] Confirmed GitHub and Render account integrations are not connected, and the GitHub/Render CLIs and auth tokens are unavailable in this environment.
+- [x] Confirmed local publishing credentials are unavailable: no GitHub CLI, stored Git Credential Manager login, or Git remote. A ChatGPT GitHub connection does not provide credentials to this local Git environment.
 
 ## External verification still pending
 
