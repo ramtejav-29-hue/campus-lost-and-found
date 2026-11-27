@@ -1,63 +1,55 @@
-# Deployment preparation
+# Render Free deployment preparation
 
-This repository is prepared for a container or Node.js deployment, but it has not been published or deployed.
+CampusConnect is configured for a Render Free Node.js web service. This configuration has not been deployed. It uses the existing MongoDB Atlas database for persistent application records and Cloudinary for durable image uploads. Render Free's local filesystem is ephemeral, so production image uploads must never rely on local disk.
 
-## Hosting choice and cost boundary
+## Render service
 
-The free-hosting comparison in `docs/free-hosting-comparison.md` recommends OCI Always Free for a no-subscription demonstration because its VM can run this app against Atlas and preserve the current local image uploads on its persistent boot/block volume. This option requires account verification, Linux administration, a trusted HTTPS hostname, and has no availability guarantee; idle instances may be reclaimed. No OCI account or resource has been created.
+The `render.yaml` Blueprint selects the `free` plan, installs production dependencies with `npm ci --omit=dev`, starts the server with `npm start`, and uses `/api/v1/health` as its health check. It does not request a persistent disk or provision a database. The frontend and API are served from the same Express service. The Blueprint derives the exact allowed browser origin from `RENDER_EXTERNAL_URL`.
 
-The repository also includes `render.yaml` as an optional paid Render configuration. **Do not apply it without explicit payment approval.** Render was selected as the managed paid alternative because its native Node runtime supports this Express app, health checks, secret environment variables, and a durable disk for uploaded images. The Blueprint currently targets Singapore; confirm the Atlas cluster region before applying it.
+To create the service, connect the GitHub repository in Render and select the `master` branch. If the repository is private, authorize Render's GitHub integration to read it. Review the Blueprint before applying. No paid resources should be selected.
 
-The Blueprint uses the existing MongoDB Atlas database as the persistent database. It does not create a replacement or temporary database. It prompts for `MONGODB_URI`, generates separate JWT and CSRF secrets, derives the allowed same-origin browser origin from Render's assigned service URL, and mounts a 1 GB persistent disk for `/uploads`. Database credentials must be entered through Render's secret prompt, never committed. Before the service can connect, add only the deployed service's outbound IP ranges (visible in its Render Connect → Outbound panel) to Atlas Network Access. Never allowlist `0.0.0.0/0`.
+Render Free instances may sleep and have ephemeral local storage. Cloudinary provides image persistence; MongoDB Atlas remains the persistent database. The local development storage mode is used only when `NODE_ENV` is `development` or `test`.
 
-The configured paid Render plan is 0.5 CPU / 512 MB, currently listed at USD $7/month; the 1 GB disk is currently listed at USD $0.25/GB/month. Fees, taxes, and bandwidth can vary. Applying the Blueprint may incur charges. No Render account was authenticated in the project environment, so the Blueprint has not been applied and no service URL or production test is claimed.
+## Required environment variables
 
-The local project environment has no `gh`, Render CLI, Railway CLI, Docker CLI, provider auth token, or Git remote. GitHub publication and provider provisioning therefore require account authorization. See `docs/submission-checklist.md` for remaining tasks and university-provided information.
+Set these in the Render service's environment settings. Never place real credentials in the repository, `render.yaml`, build commands, test fixtures, or logs.
 
-## Required deployment settings
-
-Configure these through the hosting platform's secret/configuration store:
-
-| Variable | Deployment value |
+| Variable | Required value |
 |---|---|
 | `NODE_ENV` | `production` |
-| `PORT` | The port assigned by the host; leave unset if the host injects it. |
-| `MONGODB_URI` | The private connection URI for the production Atlas database. |
-| `JWT_SECRET` | A generated random secret, at least 32 characters. |
-| `CSRF_SECRET` | A separately generated random secret, at least 32 characters. |
-| `CLIENT_ORIGINS` | Exact HTTPS origin(s) serving the frontend; never `*`. |
-| `UPLOAD_DIR` | A durable volume path if local image uploads are enabled. |
-| `MAX_UPLOAD_SIZE_MB` | `5` or a lower supported limit. |
-| `CAMPUS_BUILDINGS` | Approved `CODE=Official Name` values; retain `OTHER`. |
+| `PORT` | Supplied by Render automatically. |
+| `MONGODB_URI` | Existing MongoDB Atlas connection URI for the production database. Enter as a secret. |
+| `JWT_SECRET` | Unique generated random value, at least 32 characters. |
+| `CSRF_SECRET` | A different generated random value, at least 32 characters. |
+| `CLIENT_ORIGINS` | Exact HTTPS origin of the deployed Render service; the Blueprint uses `RENDER_EXTERNAL_URL`. Do not use `*`. |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary product environment name. |
+| `CLOUDINARY_API_KEY` | Cloudinary API key. |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret; keep private. |
+| `MAX_UPLOAD_SIZE_MB` | `5` or a lower supported value. |
+| `UPLOAD_DIR` | Used only to serve any available legacy local uploads; new production uploads always use Cloudinary. |
+| `CAMPUS_BUILDINGS` | Approved `CODE=Official Name` values, retaining `OTHER`; currently the official directory is pending. |
 
-Do not put real secrets in this repository, in a container image, in a Postman collection, or in build logs. Public registration assigns only the student role. Promote an already registered administrator with the controlled CLI from a trusted environment; do not add a public admin-registration path.
+Cloudinary credentials are deliberately empty in `.env.example`. Outside `development` and `test`, the application fails configuration validation when any Cloudinary value is missing. It returns a sanitized storage error if an upload fails and never falls back to writing production uploads locally.
 
-## Container
+## Image storage behavior
 
-Build and run locally with Docker:
+The API retains its JPEG, PNG, and WebP signature/MIME checks and 5 MiB limit. In production it uploads through the official Cloudinary Node.js SDK using generated public IDs prefixed with `campusconnect-listing-`. The `Listing.image` record stores the provider, Cloudinary public ID, secure URL, MIME type, and byte size. The public API uses the stored HTTPS URL directly. Existing records without a provider or URL continue to use the legacy `/uploads/<storageKey>` path.
 
-```powershell
-docker build -t campusconnect:local .
-docker run --name campusconnect --env-file .env -p 3000:3000 -v campusconnect-uploads:/app/uploads campusconnect:local
-```
+Replacing or removing an image from a listing attempts to delete only the previous Cloudinary asset associated with that listing and only when its public ID has the application's prefix. Listing soft-removal does not delete its image. Existing local image files are not automatically copied to Cloudinary. If such records exist in the production database, migrate their files and update their records before depending on those images from an ephemeral host.
 
-The named volume keeps uploaded images across container restarts. The app health route returns HTTP 200 only when Mongoose is connected; configure the host health check to use `/api/v1/health`. Run one app instance per container and let the platform manage its port and restart policy.
+## Atlas connectivity
 
-For offline development, `npm.cmd run dev:memory` starts the API with a temporary in-memory MongoDB database and fictional sample listings. This mode is development-only and discards all data at shutdown; it is not a persistence or production substitute.
+The Render service must resolve the Atlas SRV records and connect to Atlas over outbound TCP port 27017. After the service is created, configure Atlas Network Access for the outbound IP addresses/ranges shown by the deployment provider, using the narrowest supported entries. Do not use `0.0.0.0/0`. Use a database user with only the privileges required by the application. The development laptop's IP allowlist entry does not grant access to Render.
 
-## MongoDB Atlas network access
+The health route returns HTTP 200 only while Mongoose is connected and otherwise returns HTTP 503. Confirm both `status: "ok"` and `database: "connected"` from the deployed service; a build-success message alone does not verify database connectivity.
 
-The deployment host must be able to resolve Atlas SRV records and open outbound TCP connections to the Atlas hosts on port 27017. Add only the deployment host's documented outbound address range or use private networking where available. An allowlisted development laptop IP does not grant the production host access. Never solve this by opening Atlas to `0.0.0.0/0`.
+## Verification before accepting traffic
 
-The local execution environment used during project work could not reach external TCP services (including HTTPS), so an Atlas connection from that environment was not verified. The app and database workflows were verified with the local in-memory MongoDB integration setup. Verify the production database from the actual deployment host before enabling the service.
+1. Confirm the service is on the Free plan and the deploy uses the intended `master` commit.
+2. Confirm all environment variables above are set through the provider's private configuration controls.
+3. Confirm the service can reach Atlas and `/api/v1/health` reports a connected database.
+4. Upload a test image and verify its HTTPS Cloudinary URL is returned and still loads after a Render restart/redeploy.
+5. Exercise registration, login, listing creation/search, and claim submission/review against the deployed service.
+6. Verify secrets and private uploads are not in Git or build logs.
 
-## Launch checklist
-
-- Set all environment variables through the host's private configuration controls.
-- Confirm the exact frontend origin and update `CLIENT_ORIGINS`.
-- Confirm Atlas permits the deployment host's egress and the production database user has only required database privileges.
-- Attach durable image storage before accepting uploads; ephemeral container filesystems lose uploads on restart.
-- Confirm `/api/v1/health` returns HTTP 200 and `database: connected` from the host.
-- Create and verify the first admin through the trusted promotion command.
-- Do not run the sample seeder against production.
-- Review backups, retention, monitoring, TLS, and university privacy requirements before release.
+Do not run the development seed against production. Configure an administrator only through the controlled promotion command from a trusted environment. Review backup, privacy, retention, and institutional hosting requirements before release.

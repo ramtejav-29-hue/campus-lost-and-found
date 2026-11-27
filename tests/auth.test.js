@@ -175,7 +175,10 @@ test('registration, password storage, login, protected profile, role checks and 
 test('development CORS includes exact local app origins while production requires explicit HTTPS origins', () => {
   const previous = {
     nodeEnv: process.env.NODE_ENV,
-    clientOrigins: process.env.CLIENT_ORIGINS
+    clientOrigins: process.env.CLIENT_ORIGINS,
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    cloudKey: process.env.CLOUDINARY_API_KEY,
+    cloudSecret: process.env.CLOUDINARY_API_SECRET
   };
   try {
     process.env.NODE_ENV = 'development';
@@ -190,11 +193,26 @@ test('development CORS includes exact local app origins while production require
 
     process.env.NODE_ENV = 'production';
     process.env.CLIENT_ORIGINS = 'https://campusconnect.example,http://localhost:3000,http://127.0.0.1:5500,*';
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    delete process.env.CLOUDINARY_API_KEY;
+    delete process.env.CLOUDINARY_API_SECRET;
+    assert.throws(() => getConfig(), /Cloudinary image storage configuration is required.*CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET/);
+    process.env.CLOUDINARY_CLOUD_NAME = 'test-cloud';
+    process.env.CLOUDINARY_API_KEY = 'test-api-key';
+    process.env.CLOUDINARY_API_SECRET = 'test-api-secret';
     assert.deepEqual(getConfig().clientOrigins, ['https://campusconnect.example']);
   } finally {
     if (previous.nodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previous.nodeEnv;
     if (previous.clientOrigins === undefined) delete process.env.CLIENT_ORIGINS;
     else process.env.CLIENT_ORIGINS = previous.clientOrigins;
+    for (const [key, value] of [
+      ['CLOUDINARY_CLOUD_NAME', previous.cloudName],
+      ['CLOUDINARY_API_KEY', previous.cloudKey],
+      ['CLOUDINARY_API_SECRET', previous.cloudSecret]
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });

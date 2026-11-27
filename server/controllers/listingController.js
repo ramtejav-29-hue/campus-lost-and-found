@@ -1,12 +1,9 @@
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const { randomUUID } = require('node:crypto');
 const Listing = require('../models/Listing');
 const Claim = require('../models/Claim');
 const { AppError } = require('../middleware/errors');
 const { parsePagination, pageMeta, escapeRegex, assertQueryKeys } = require('../utils/pagination');
 const { isValidBuilding } = require('../config/campusBuildings');
-const { getConfig } = require('../config/env');
+const imageStorage = require('../services/imageStorage');
 
 const editableFields = ['title', 'description', 'category', 'locationDescription', 'campusBuilding', 'campusBuildingOther', 'occurredAt'];
 const validTypes = ['lost', 'found'];
@@ -18,7 +15,7 @@ function serializeListing(listing, userId) {
     type: record.type, category: record.category, locationDescription: record.locationDescription,
     campusBuilding: record.campusBuilding, campusBuildingOther: record.campusBuildingOther || null,
     occurredAt: record.occurredAt, status: record.status, isSampleData: Boolean(record.isSampleData),
-    imageUrl: record.image ? `/uploads/${encodeURIComponent(record.image.storageKey)}` : null,
+    imageUrl: record.image ? (record.image.url || `/uploads/${encodeURIComponent(record.image.storageKey)}`) : null,
     createdAt: record.createdAt, updatedAt: record.updatedAt,
     ...(userId ? { isOwner: String(record.reporterId) === String(userId) } : {})
   };
@@ -68,22 +65,15 @@ function parseString(query, key, max = 100) {
   return query[key].trim();
 }
 
-function actualImageType(buffer) {
-  if (buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
-  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-  if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
-  return null;
-}
-
-async function storeImage(file) {
-  if (!file) return null;
-  const mimeType = actualImageType(file.buffer);
-  if (!mimeType || mimeType !== file.mimetype) throw new AppError(422, 'VALIDATION_ERROR', 'Upload must be a valid JPEG, PNG, or WebP image.');
-  const storageKey = `${randomUUID()}.${mimeType === 'image/jpeg' ? 'jpg' : mimeType.split('/')[1]}`;
-  const directory = getConfig().uploadDir;
-  await fs.mkdir(directory, { recursive: true });
-  await fs.writeFile(path.join(directory, storageKey), file.buffer, { flag: 'wx' });
-  return { storageKey, mimeType, sizeBytes: file.size };
+async function cleanupOldCloudinaryImage(image) {
+  if (image?.storageProvider !== 'cloudinary') return;
+  try {
+    await imageStorage.destroyCloudinaryImage(image);
+  } catch {
+    // The listing update is already committed. Avoid exposing provider details or
+    // reporting a failed update after the database has changed.
+    console.error('Cloudinary image cleanup failed after a listing update.');
+  }
 }
 
 function isOwnerOrAdmin(listing, user) {
@@ -125,12 +115,12 @@ async function createListing(req, res) {
   if (body.campusBuilding === 'OTHER' && body.campusBuildingOther === undefined && listing.campusBuilding === 'OTHER') body.campusBuildingOther = listing.campusBuildingOther;
   if (typeof body.occurredAt === 'string') body.occurredAt = body.occurredAt;
   const values = validateFields(body, { creating: true });
-  const image = await storeImage(req.file);
+  const image = await imageStorage.storeImage(req.file);
   try {
     const listing = await Listing.create({ ...values, reporterId: req.user._id, ...(image ? { image } : {}) });
     return res.status(201).json({ listing: serializeListing(listing, req.user._id) });
   } catch (error) {
-    if (image) await fs.unlink(path.join(getConfig().uploadDir, image.storageKey)).catch(() => {});
+    if (image) await imageStorage.cleanupNewUpload(image).catch(() => {});
     throw error;
   }
 }
@@ -152,17 +142,19 @@ async function updateListing(req, res) {
   delete body.removeImage;
   if (removeImage !== undefined && typeof removeImage !== 'boolean') throw new AppError(422, 'VALIDATION_ERROR', 'removeImage must be a boolean.');
   if (removeImage && req.file) throw new AppError(422, 'VALIDATION_ERROR', 'Choose either an image upload or removeImage=true.');
-  const image = await storeImage(req.file);
+  const values = validateFields(body);
+  const previousImage = listing.image?.toObject ? listing.image.toObject() : listing.image;
+  const image = await imageStorage.storeImage(req.file);
   try {
-    const values = validateFields(body);
     if (!Object.keys(values).length && !image && removeImage !== true) throw new AppError(422, 'VALIDATION_ERROR', 'Provide at least one field to update.');
     Object.assign(listing, values);
     if (image) listing.image = image;
     if (removeImage === true) listing.image = null;
     await listing.save();
+    if ((image || removeImage === true) && previousImage?.storageProvider === 'cloudinary') await cleanupOldCloudinaryImage(previousImage);
     res.json({ listing: serializeListing(listing, req.user._id) });
   } catch (error) {
-    if (image) await fs.unlink(path.join(getConfig().uploadDir, image.storageKey)).catch(() => {});
+    if (image) await imageStorage.cleanupNewUpload(image).catch(() => {});
     throw error;
   }
 }
@@ -236,10 +228,12 @@ async function adminUpdateListing(req, res) {
   if (removeImage !== undefined && typeof removeImage !== 'boolean') throw new AppError(422, 'VALIDATION_ERROR', 'removeImage must be a boolean.');
   const { status, ...fields } = body;
   const values = validateFields(fields);
+  const previousImage = listing.image?.toObject ? listing.image.toObject() : listing.image;
   if (Object.keys(values).length || removeImage === true) {
     Object.assign(listing, values);
     if (removeImage === true) listing.image = null;
     await listing.save();
+    if (removeImage === true && previousImage?.storageProvider === 'cloudinary') await cleanupOldCloudinaryImage(previousImage);
   }
   const updated = status !== undefined ? await changeListingStatus(listing, status, req.user) : listing;
   res.json({ listing: serializeListing(updated, req.user._id) });

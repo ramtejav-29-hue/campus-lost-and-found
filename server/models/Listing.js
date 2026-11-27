@@ -4,6 +4,8 @@ const categories = ['electronics', 'id_cards', 'books_stationery', 'bags', 'clot
 
 const imageSchema = new mongoose.Schema({
   storageKey: { type: String, required: true, maxlength: 100 },
+  storageProvider: { type: String, enum: ['local', 'cloudinary'], default: 'local', required: true },
+  url: { type: String, default: null, maxlength: 2048 },
   mimeType: { type: String, enum: ['image/jpeg', 'image/png', 'image/webp'], required: true },
   sizeBytes: { type: Number, min: 1, max: 5 * 1024 * 1024, required: true }
 }, { _id: false, strict: 'throw' });

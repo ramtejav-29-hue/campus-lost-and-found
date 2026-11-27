@@ -24,6 +24,21 @@ function getConfig() {
   const jwtSecret = requiredSecret('JWT_SECRET');
   const csrfSecret = requiredSecret('CSRF_SECRET');
   if (jwtSecret === csrfSecret) throw new Error('JWT_SECRET and CSRF_SECRET must be different values.');
+  const cloudinary = {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || ''
+  };
+  if (!['development', 'test'].includes(nodeEnv)) {
+    const missingCloudinary = [
+      ['CLOUDINARY_CLOUD_NAME', cloudinary.cloudName],
+      ['CLOUDINARY_API_KEY', cloudinary.apiKey],
+      ['CLOUDINARY_API_SECRET', cloudinary.apiSecret]
+    ].filter(([, value]) => !value.trim()).map(([name]) => name);
+    if (missingCloudinary.length) {
+      throw new Error(`Cloudinary image storage configuration is required outside local development. Missing: ${missingCloudinary.join(', ')}.`);
+    }
+  }
   const configuredOrigins = (process.env.CLIENT_ORIGINS || '')
     .split(',').map((origin) => origin.trim()).filter(Boolean);
   const developmentOrigins = [
@@ -48,6 +63,7 @@ function getConfig() {
     mongoUri: process.env.MONGODB_URI,
     jwtSecret,
     csrfSecret,
+    cloudinary,
     jwtExpiresIn,
     jwtMaxAge: durationToMilliseconds(jwtExpiresIn),
     nodeEnv,

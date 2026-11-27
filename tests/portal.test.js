@@ -1,7 +1,7 @@
 const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { before, after, test } = require('node:test');
+const { before, after, test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 
@@ -22,6 +22,7 @@ const User = require('../server/models/User');
 const Listing = require('../server/models/Listing');
 const Claim = require('../server/models/Claim');
 const { connectDatabase, disconnectDatabase } = require('../server/config/database');
+const imageStorage = require('../server/services/imageStorage');
 
 const origin = 'http://127.0.0.1:5500';
 let mongo;
@@ -41,11 +42,11 @@ async function request(pathname, { method = 'GET', body, cookie, csrf } = {}) {
   return fetch(`${base}${pathname}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 }
 
-async function uploadRequest(pathname, { fields, image, cookie, csrf }) {
+async function uploadRequest(pathname, { method = 'POST', fields, image, cookie, csrf }) {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.set(key, String(value));
   form.append('image', new Blob([image.bytes], { type: image.mimeType }), image.filename);
-  return fetch(`${base}${pathname}`, { method: 'POST', headers: { Origin: origin, Cookie: cookie, 'X-CSRF-Token': csrf }, body: form });
+  return fetch(`${base}${pathname}`, { method, headers: { Origin: origin, Cookie: cookie, 'X-CSRF-Token': csrf }, body: form });
 }
 
 async function session(email) {
@@ -157,6 +158,71 @@ test('listings, claims, dashboards, admin access and workflow rules', { timeout:
     assert.equal(imageResponse.status, 200);
     assert.equal(imageResponse.headers.get('content-type'), 'image/png');
     await fs.unlink(path.join(process.env.UPLOAD_DIR, decodeURIComponent(record.imageUrl.split('/').at(-1))));
+
+    const previousEnv = {
+      nodeEnv: process.env.NODE_ENV,
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      apiSecret: process.env.CLOUDINARY_API_SECRET
+    };
+    let uploadedAssetCount = 0;
+    const uploadMock = mock.method(imageStorage, 'storeImage', async () => {
+      const storageKey = `campusconnect-listing-test-${++uploadedAssetCount}`;
+      return {
+        storageKey,
+        storageProvider: 'cloudinary',
+        url: `https://res.cloudinary.com/test-cloud/image/upload/${storageKey}.png`,
+        mimeType: 'image/png',
+        sizeBytes: bytes.length
+      };
+    });
+    const destroyMock = mock.method(imageStorage, 'destroyCloudinaryImage', async () => {});
+    try {
+      process.env.NODE_ENV = 'production';
+      process.env.CLOUDINARY_CLOUD_NAME = 'test-cloud';
+      process.env.CLOUDINARY_API_KEY = 'test-api-key';
+      process.env.CLOUDINARY_API_SECRET = 'test-api-secret';
+      const cloudUpload = await uploadRequest('/api/v1/listings', {
+        fields: { ...listingPayload, title: 'Cloudinary image test' },
+        image: { bytes, mimeType: 'image/png', filename: 'cloud.png' }, cookie: owner.cookie, csrf: owner.csrf
+      });
+      assert.equal(cloudUpload.status, 201);
+      const cloudRecord = (await cloudUpload.json()).listing;
+      assert.match(cloudRecord.imageUrl, /^https:\/\/res\.cloudinary\.com\/test-cloud\//);
+      let persisted = await Listing.findById(cloudRecord.id);
+      assert.equal(persisted.image.storageProvider, 'cloudinary');
+      assert.equal(persisted.image.url, cloudRecord.imageUrl);
+      assert.match(persisted.image.storageKey, /^campusconnect-listing-/);
+      const retrieved = await request(`/api/v1/listings/${cloudRecord.id}`);
+      assert.equal((await retrieved.json()).listing.imageUrl, cloudRecord.imageUrl);
+
+      const replacement = await uploadRequest(`/api/v1/listings/${cloudRecord.id}`, {
+        method: 'PATCH', fields: { title: 'Cloudinary replacement test' },
+        image: { bytes, mimeType: 'image/png', filename: 'replacement.png' }, cookie: owner.cookie, csrf: owner.csrf
+      });
+      assert.equal(replacement.status, 200);
+      assert.equal(destroyMock.mock.callCount(), 1);
+      const removed = await request(`/api/v1/listings/${cloudRecord.id}`, {
+        method: 'PATCH', cookie: owner.cookie, csrf: owner.csrf, body: { removeImage: true }
+      });
+      assert.equal(removed.status, 200);
+      assert.equal((await removed.json()).listing.imageUrl, null);
+      assert.equal(destroyMock.mock.callCount(), 2);
+      persisted = await Listing.findById(cloudRecord.id);
+      assert.equal(persisted.image, null);
+    } finally {
+      uploadMock.mock.restore();
+      destroyMock.mock.restore();
+      for (const [key, value] of [
+        ['NODE_ENV', previousEnv.nodeEnv],
+        ['CLOUDINARY_CLOUD_NAME', previousEnv.cloudName],
+        ['CLOUDINARY_API_KEY', previousEnv.apiKey],
+        ['CLOUDINARY_API_SECRET', previousEnv.apiSecret]
+      ]) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   });
 
   await t.test('found listing claim privacy, duplicate prevention, approval and reopen rules', async () => {
@@ -208,7 +274,7 @@ test('listings, claims, dashboards, admin access and workflow rules', { timeout:
     const admin = await session('admin@example.invalid');
     const dashboard = await request('/api/v1/admin/dashboard', { cookie: admin.cookie });
     assert.equal(dashboard.status, 200);
-    assert.equal((await dashboard.json()).summary.listingCount, 4);
+    assert.equal((await dashboard.json()).summary.listingCount, 5);
     const stats = await request('/api/v1/admin/statistics?from=2020-01-01&to=2030-01-01', { cookie: admin.cookie });
     assert.equal(stats.status, 200);
     assert.ok((await stats.json()).listingsByType.length > 0);

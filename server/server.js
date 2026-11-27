@@ -27,7 +27,11 @@ async function startServer() {
 
 if (require.main === module) {
   startServer().catch((error) => {
-    const safeMessage = ['MongoServerSelectionError', 'MongooseServerSelectionError', 'MongoNetworkError', 'MongoParseError'].includes(error.name)
+    const missingCloudinary = error.name === 'Error'
+      && error.message?.startsWith('Cloudinary image storage configuration is required outside local development. Missing: ');
+    const safeMessage = missingCloudinary
+      ? error.message
+      : ['MongoServerSelectionError', 'MongooseServerSelectionError', 'MongoNetworkError', 'MongoParseError'].includes(error.name)
       ? 'MongoDB connection failed. Check network access and database configuration.'
       : `Startup failed (${error.name || 'Error'}). Check the local configuration.`;
     console.error(`CampusConnect could not start: ${safeMessage}`);
